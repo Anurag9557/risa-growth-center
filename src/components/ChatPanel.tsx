@@ -41,9 +41,14 @@ export default function ChatPanel({ onClose }: { onClose?: () => void }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => { try { const s = localStorage.getItem("chat"); if (s) setMsgs(JSON.parse(s)); } catch {} }, []);
-  useEffect(() => { try { localStorage.setItem("chat", JSON.stringify(msgs.slice(-40))); } catch {} end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
+  useEffect(() => {
+    try { localStorage.setItem("chat", JSON.stringify(msgs.slice(-40))); } catch {}
+    // Scroll only the conversation pane (never the page), and leave the intro at the top while it is empty.
+    const s = scroller.current;
+    if (s && (msgs.length > 0 || busy)) s.scrollTo({ top: s.scrollHeight, behavior: "smooth" });
+  }, [msgs, busy]);
 
   async function send(text: string) {
     if (!text.trim() || busy) return;
@@ -84,7 +89,7 @@ export default function ChatPanel({ onClose }: { onClose?: () => void }) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-slate-50/60">
+      <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-slate-50/60">
         {msgs.length === 0 && (
           <div className="space-y-3">
             <div className="rounded-xl bg-white border border-slate-200 p-3 text-sm text-slate-600">
@@ -133,7 +138,6 @@ export default function ChatPanel({ onClose }: { onClose?: () => void }) {
             </div>
           </div>
         )}
-        <div ref={end} />
       </div>
 
       <form className="p-3 border-t border-slate-200 bg-white" onSubmit={(e) => { e.preventDefault(); send(input); }}>

@@ -64,7 +64,7 @@ export default function Dashboard() {
         <span className="chip">Synthetic data</span>
       </PageHeader>
 
-      <section className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
+      <div className="@container"><section className="grid gap-4 grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4">
         {kpis.map((k) => {
           const p = k.goal ? k.actual / k.goal : null;
           const good = k.money ? (p ?? 0) <= 1 : (p ?? 0) >= 1;
@@ -84,7 +84,7 @@ export default function Dashboard() {
             </div>
           );
         })}
-      </section>
+      </section></div>
 
       <section className="card">
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">

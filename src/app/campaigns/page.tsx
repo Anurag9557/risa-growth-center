@@ -13,25 +13,39 @@ export default function Campaigns() {
     <>
       <PageHeader title="Campaigns" />
       <p className="text-sm text-slate-500">Open a campaign to change its status, budget or notes, or to edit or add daily spend and traffic. Every change recalculates the dashboard and what the copilot sees.</p>
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-        {o.campaigns.map((c: any) => (
-          <Link key={c.campaign_id} href={`/campaigns/${c.campaign_id}`} className="card hover:border-indigo-300">
-            <div className="flex items-center gap-2">
-              <div className="font-semibold">{c.campaign_name}</div>
-              <span className="text-xs text-slate-400">{c.campaign_id} · {c.channel}</span>
-              <span className={`badge ml-auto ${ACTION_STYLE[c.recommendation.action]}`}>{c.recommendation.action}</span>
-            </div>
-            <div className="text-[11px] uppercase tracking-wider text-slate-400">Owner {c.owner_name} · status {c.campaign_status}</div>
-            <div className="grid grid-cols-3 gap-2 mt-3 text-sm">
-              <div><div className="text-[11px] uppercase tracking-wider text-slate-400">Spend</div>{inr(c.spend_inr)}</div>
-              <div><div className="text-[11px] uppercase tracking-wider text-slate-400">Registered</div>{num(c.registrations)}</div>
-              <div><div className="text-[11px] uppercase tracking-wider text-slate-400">Attended</div>{num(c.attended)}</div>
-              <div><div className="text-[11px] uppercase tracking-wider text-slate-400">Show rate</div>{pct(c.show_rate)}</div>
-              <div><div className="text-[11px] uppercase tracking-wider text-slate-400">₹/attendee</div>{inr(c.cost_per_attendee)}</div>
-              <div><div className="text-[11px] uppercase tracking-wider text-slate-400">Budget used</div>{pct(c.budget_used)}</div>
-            </div>
-          </Link>
-        ))}
+      <div className="@container">
+        <div className="grid grid-cols-1 @2xl:grid-cols-2 @5xl:grid-cols-3 gap-4">
+          {o.campaigns.map((c: any) => (
+            <Link key={c.campaign_id} href={`/campaigns/${c.campaign_id}`} className="card group flex flex-col gap-4 hover:border-indigo-300 transition">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0">
+                  <div className="font-semibold text-slate-900 leading-snug">{c.campaign_name}</div>
+                  <div className="text-xs text-slate-500 mt-0.5">{c.campaign_id} · {String(c.channel).replace(/_/g, " ")} · owner {c.owner_name}</div>
+                </div>
+                <span className={`badge ml-auto shrink-0 capitalize ${ACTION_STYLE[c.recommendation.action]}`}>{c.recommendation.action}</span>
+              </div>
+              <dl className="grid grid-cols-3 gap-x-3 gap-y-3 text-sm tabular-nums">
+                {[
+                  ["Spend", inr(c.spend_inr)],
+                  ["Registered", num(c.registrations)],
+                  ["Attended", num(c.attended)],
+                  ["Show rate", pct(c.show_rate)],
+                  ["₹ / attendee", inr(c.cost_per_attendee)],
+                  ["Budget used", pct(c.budget_used)],
+                ].map(([k, v]) => (
+                  <div key={k} className="min-w-0">
+                    <dt className="text-[11px] text-slate-500 truncate">{k}</dt>
+                    <dd className="font-medium text-slate-900">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-auto pt-3 border-t border-slate-100 flex items-center text-xs text-slate-500">
+                <span className="capitalize">Status: {c.campaign_status}</span>
+                <span className="ml-auto font-medium text-indigo-600 group-hover:translate-x-0.5 transition">Edit campaign →</span>
+              </div>
+            </Link>
+          ))}
+        </div>
       </div>
     </>
   );
