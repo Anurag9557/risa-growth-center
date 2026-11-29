@@ -3,6 +3,7 @@
 RISA Labs Growth APM assignment · Anurag Prakash, IIT (BHU) Varanasi
 
 - **Live app:** https://risa-growth-center-ten.vercel.app (no login needed; Settings → "Reset to original data" restores the dataset after testing)
+- **GitHub repository:** https://github.com/Anurag9557/risa-growth-center
 - **Strategy deck (3 slides):** [`docs/Growth-Strategy-3-Slides.pdf`](docs/Growth-Strategy-3-Slides.pdf) (source: [`docs/slides.html`](docs/slides.html))
 - **Target model:** [`model/target_model.py`](model/target_model.py), output in [`model/model_output.json`](model/model_output.json)
 - **Original data:** [`data/original/Attendee Dataset.xlsx`](data/original/Attendee%20Dataset.xlsx), raw sheet exports in [`data/seed/`](data/seed)
@@ -15,11 +16,11 @@ Run the festival in **Bengaluru** and grow verified attendance from **2,050 to 2
 
 | Brief requirement | Where it lives |
 |---|---|
-| **Measure:** full funnel, campaign KPIs, targets vs actuals, conversion rates, budgets, projections | Dashboard (`/`). Choose any "as of" date to replay the campaign as it looked that day. |
-| **Diagnose:** what works, what underperforms, bottlenecks, drivers | Campaign scorecard: weakest funnel stage vs the all-campaign average, plus a scale / change / stop flag with the reason. Trend charts. Change log. |
+| **Measure:** full funnel, campaign KPIs, targets vs actuals, conversion rates, budgets, projections | Dashboard (`/`): four headline KPIs with explicit verdicts ("missed by 150"), funnel, cumulative progress vs target lines. Choose any "as of" date to replay the campaign as it looked that day. |
+| **Diagnose:** what works, what underperforms, bottlenecks, drivers | Decision board (scale / change-watch / stop columns) and campaign scorecard: weakest funnel stage vs the all-campaign average, with the reason for each flag. Campaign cards show ₹ per verified visitor against the scale and stop lines, and visitors against a fair-share target. Change log. |
 | **Support decisions:** prioritise, allocate, scale / change / stop | Editable thresholds (Settings). Plan & bets page with the five ranked initiatives, budgets and live results. |
-| **Manage execution:** campaigns, tasks, owners, deadlines; edits update analytics | Tasks page (create, edit, delete, status, owner, due date, priority). Campaign pages let you edit status, budget, owner and notes, and edit or add daily spend and traffic. Every view recalculates from the database. |
-| **Embedded AI analyst** | Copilot panel on every page (OpenAI tool-calling over the live database). It proposes tasks or campaign changes, and the user confirms them with one click. |
+| **Manage execution:** campaigns, tasks, owners, deadlines; edits update analytics | Tasks board (To do / In progress / Blocked / Done; drag cards or change status, edit owner, due date and priority). "Create task" on every decision-board card drafts the task with the campaign owner and reasons. Campaign pages let you edit status, budget, owner and notes, and edit or add daily spend and traffic. Every view recalculates from the database. |
+| **Embedded AI analyst** | "Ask the analyst" drawer on every page (OpenAI tool-calling over the live database). It proposes tasks or campaign changes, and the user confirms them with one click. |
 | Keep original data for testing | Settings → **Reset to original data** restores every table from a snapshot taken when the data was loaded. |
 
 ### The AI Growth Analyst: how it avoids hardcoded and generic answers
@@ -29,7 +30,7 @@ Run the festival in **Bengaluru** and grow verified attendance from **2,050 to 2
 - **Insight to action:** `propose_task` and `propose_campaign_update` only *propose*. The chat shows a card with **Confirm / Dismiss**, and a write happens only on Confirm. The confirmation is added to the conversation so follow-up questions know about it.
 - The chat shows which data tools each answer used. Follow-ups work because the conversation history is sent with each turn.
 
-**Example workflow:** ask "What should we scale, change or stop?" → it reads the scorecard and thresholds and recommends cutting Creator Partners (₹59,000 ÷ 175 = ₹337 per attendee) → ask "Make that a task for Nisha due 22 March" → a proposal card appears → press Confirm → the task appears on the Tasks page with source "copilot". Then ask "Which colleges did those attendees come from?" → it explains that the dataset has no college field and offers the closest supported answer.
+**Example workflow:** ask "What should we scale, change or stop?" → it reads the scorecard and thresholds and recommends cutting Creator Partners (₹59,000 ÷ 175 = ₹337 per attendee) → ask "Make that a task for Nisha due 22 March" → a proposal card appears → press Confirm → the task appears on the Tasks board tagged "from analyst". Then ask "Which colleges did those attendees come from?" → it explains that the dataset has no college field and offers the closest supported answer.
 
 ## 3. Data: sources, cleaning and metric definitions
 
@@ -153,7 +154,9 @@ npm run dev
 - Cleaned totals cross-checked between the Python analysis (`scripts/clean_attendee.py`) and the app's SQL. Both give 3,625 / 2,800 / 2,500 confirmed / 2,050 verified visitors / ₹2,74,000.
 - As-of replay checked: on 15 Mar the app shows 1,562 registrations, ₹1,89,575 spend, the revised target version, and no attendance.
 - Data-change test: editing Paid Social's 10 Apr spend raised total spend and its cost per attendee immediately, and the reset restored ₹2,74,000.
-- Copilot tool layer tested directly: read-only SQL rejects writes and multiple statements, `calculate` returns exact decimals, unknown campaign names return the list of valid ones, and proposals never write until confirmed. The agent loop was tested end to end against a stand-in OpenAI-compatible server. The live model was tested after deployment.
+- Snapshot check: as of 13 Apr, spend is ₹2,76,500 and Creator Partners costs ₹349 per verified attendee, because ₹2,500 of vendor credits (negative spend) are dated 16 and 18 Apr. The app labels this on the dashboard, campaign cards and campaign page, and the analyst gives both figures. From 18 Apr the totals are final (₹2,74,000, ₹337).
+- Copilot tool layer tested directly: read-only SQL rejects writes and multiple statements, `calculate` returns exact decimals, unknown campaign names return the list of valid ones, and proposals never write until confirmed.
+- Live analyst tested end to end on the deployed app: "Are we on track?" (missed by 150 visitors and 400 registrations, identified goal met by 25, ₹26,000 under budget), attendees per ₹1,000 by campaign with the working shown, ad-hoc SQL questions, answers after changing spend data, questions the data can't answer (colleges, gender, ticket revenue), and a proposed task confirmed, saved and recognised in a follow-up question.
 - Type check, lint and production build all pass.
 
 ## 10. Known limitations
