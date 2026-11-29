@@ -1,4 +1,5 @@
 "use client";
+import { PageHeader } from "@/components/Shell";
 import { useState } from "react";
 import { api, useApp, useData } from "@/components/AppContext";
 
@@ -20,7 +21,7 @@ export default function Tasks() {
 
   return (
     <>
-      <h1 className="text-xl font-bold">Tasks & action items</h1>
+      <PageHeader title="Tasks & action items" />
       {msg && <div className="text-sm bg-indigo-50 text-indigo-800 rounded p-2">{msg}</div>}
       {error && <div className="text-rose-700">{error}</div>}
       <form className="card grid grid-cols-1 md:grid-cols-6 gap-2 items-end" onSubmit={(e) => { e.preventDefault(); run(async () => { await api("/api/tasks", "POST", clean(f)); setF(blank); }, "Task created."); }}>
@@ -41,8 +42,8 @@ export default function Tasks() {
             {shown.map((t) => (
               <tr key={t.task_id} className={t.status === "done" ? "opacity-60" : ""}>
                 <td className="td">{t.task_id}</td>
-                <td className="td whitespace-normal max-w-md"><div className="font-medium">{t.title}</div><div className="text-xs text-gray-500">{t.description}</div></td>
-                <td className="td text-xs">{t.campaign_name ?? "—"}{t.initiative_name ? <div className="text-gray-500">{t.initiative_name}</div> : null}</td>
+                <td className="td whitespace-normal min-w-[300px] max-w-md"><div className="font-medium">{t.title}</div><div className="text-xs text-slate-500">{t.description}</div></td>
+                <td className="td text-xs">{t.campaign_name ?? "—"}{t.initiative_name ? <div className="text-slate-500">{t.initiative_name}</div> : null}</td>
                 <td className="td"><input className="input w-28" defaultValue={t.owner_name ?? ""} onBlur={(e) => e.target.value !== (t.owner_name ?? "") && run(() => api(`/api/tasks/${t.task_id}`, "PATCH", { owner_name: e.target.value || null }), "Owner updated.")} /></td>
                 <td className={`td ${t.due_date && t.due_date < today && t.status !== "done" ? "text-rose-700" : ""}`}><input type="date" className="input" defaultValue={t.due_date ?? ""} onChange={(e) => run(() => api(`/api/tasks/${t.task_id}`, "PATCH", { due_date: e.target.value || null }), "Due date updated.")} /></td>
                 <td className="td"><select className="input" value={t.priority} onChange={(e) => run(() => api(`/api/tasks/${t.task_id}`, "PATCH", { priority: e.target.value }), "Priority updated.")}>{["low", "medium", "high"].map((p) => <option key={p}>{p}</option>)}</select></td>
@@ -53,7 +54,7 @@ export default function Tasks() {
             ))}
           </tbody>
         </table>
-        {!shown.length && <p className="text-sm text-gray-500 p-2">No tasks.</p>}
+        {!shown.length && <p className="text-sm text-slate-500 p-2">No tasks.</p>}
       </div>
     </>
   );

@@ -27,14 +27,14 @@ export default function CampaignDetail({ params }: { params: Promise<{ id: strin
     <>
       <Link href="/campaigns" className="text-sm text-indigo-700">← Campaigns</Link>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-bold">{c.campaign_name}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{c.campaign_name}</h1>
         <span className={`badge ${ACTION_STYLE[c.recommendation.action]}`}>{c.recommendation.action}</span>
-        <span className="text-sm text-gray-500">{c.recommendation.reasons.join(" ")}</span>
+        <span className="text-sm text-slate-500">{c.recommendation.reasons.join(" ")}</span>
       </div>
       {msg && <div className="text-sm bg-indigo-50 text-indigo-800 rounded p-2">{msg}</div>}
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2">
         {[["Spend", inr(c.spend_inr)], ["Clicks", num(c.clicks)], ["Identified", num(c.identified_people)], ["Registered", num(c.registrations)], ["Confirmed", num(c.confirmed)], ["Attended", num(c.attended)], ["Show rate", pct(c.show_rate)], ["₹ / attendee", inr(c.cost_per_attendee)]].map(([k, v]) => (
-          <div key={k} className="card !p-3"><div className="text-xs text-gray-500">{k}</div><div className="font-bold">{v}</div></div>
+          <div key={k} className="card !p-3"><div className="label">{k}</div><div className="text-lg font-semibold tnum mt-0.5">{v}</div></div>
         ))}
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
@@ -55,7 +55,7 @@ export default function CampaignDetail({ params }: { params: Promise<{ id: strin
       </div>
       <div className="card overflow-x-auto">
         <h2 className="font-semibold">Daily marketing data (editable)</h2>
-        <p className="text-xs text-gray-500 mb-2">Edit a value and press Save on that row, or add a day. Spend can be negative for a vendor credit. Edited rows are flagged.</p>
+        <p className="text-xs text-slate-500 mb-2">Edit a value and press Save on that row, or add a day. Spend can be negative for a vendor credit. Edited rows are flagged.</p>
         <div className="flex flex-wrap gap-2 items-end mb-3 text-sm">
           <label>Day <input type="date" className="input" value={newRow.day} onChange={(e) => setNewRow({ ...newRow, day: e.target.value })} /></label>
           {FIELDS.map((f) => <label key={f}>{f.replace(/_/g, " ")} <input type="number" className="input w-24" value={newRow[f] ?? ""} onChange={(e) => setNewRow({ ...newRow, [f]: e.target.value })} /></label>)}
