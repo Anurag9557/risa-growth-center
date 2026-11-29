@@ -139,9 +139,10 @@ export function bottleneck(c: Record<string, any>, avg: Record<string, number | 
     ["registration (identified→registered)", c.reg_rate, avg.reg_rate],
     ["show-up (registered→attended)", c.show_rate, avg.show_rate],
   ];
-  let worst: string | null = null, gap = 0;
-  for (const [name, v, a] of stages) if (v != null && a) { const g = v / a - 1; if (g < gap) { gap = g; worst = name; } }
-  return worst ? { stage: worst, vs_average: gap } : null;
+  let worst: [string, number, number] | null = null, gap = 0;
+  for (const [name, v, a] of stages) if (v != null && a) { const g = v / a - 1; if (g < gap) { gap = g; worst = [name, v, a]; } }
+  // vs_average is RELATIVE (rate ÷ average − 1); the point gap is given separately so nobody mixes the two up.
+  return worst ? { stage: worst[0], vs_average: gap, campaign_rate: worst[1], average_rate: worst[2], gap_in_percentage_points: (worst[1] - worst[2]) * 100 } : null;
 }
 
 export const pct = (v: number | null | undefined) => (v == null ? "n/a" : `${(v * 100).toFixed(1)}%`);

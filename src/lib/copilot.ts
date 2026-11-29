@@ -95,6 +95,7 @@ export async function runTool(name: string, args: any, ctx: { date: string; prop
         projected_verified_visitors: o.projected_visitors, projection_note: o.event_over ? "Event finished: actual is final." : "ASSUMPTION: visitors so far + confirmed registrants not yet checked in × assumed_show_rate; excludes walk-ins.",
         confirmed_no_shows: o.confirmed_no_shows, averages: o.averages, thresholds: o.settings,
         spend_note: o.spend_note,
+        bottleneck_note: "bottleneck.vs_average is a relative gap (e.g. -0.27 = 27% below the average rate); use gap_in_percentage_points when talking about points.",
         campaigns: o.campaigns.map((c: any) => ({
           campaign_id: c.campaign_id, campaign: c.campaign_name, status: c.campaign_status, owner: c.owner_name, spend_inr: c.spend_inr,
           spend_posted_after_as_of_inr: c.spend_posted_after_as_of_inr || undefined,
