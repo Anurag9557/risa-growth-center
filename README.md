@@ -2,7 +2,7 @@
 
 RISA Labs Growth APM assignment · Anurag Prakash, IIT (BHU) Varanasi
 
-- **Live app:** _add Vercel URL here after deploying_
+- **Live app:** https://risa-growth-center-ten.vercel.app (no login needed; Settings → "Reset to original data" restores the dataset after testing)
 - **Strategy deck (3 slides):** [`docs/Growth-Strategy-3-Slides.pdf`](docs/Growth-Strategy-3-Slides.pdf) (source: [`docs/slides.html`](docs/slides.html))
 - **Target model:** [`model/target_model.py`](model/target_model.py), output in [`model/model_output.json`](model/model_output.json)
 - **Original data:** [`data/original/Attendee Dataset.xlsx`](data/original/Attendee%20Dataset.xlsx), raw sheet exports in [`data/seed/`](data/seed)

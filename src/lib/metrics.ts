@@ -154,7 +154,26 @@ export async function overview(date?: string | null) {
   // Projection: after the event the actual is final; before it, visitors so far + confirmed × assumed show rate + walk-ins (2025 level not known in advance -> excluded).
   const projected_visitors = eventOver ? t.verified_visitors : Math.round(t.verified_visitors + sum("confirmed") * s.assumed_show_rate);
   const campaigns = camps.map((c) => ({ ...c, recommendation: recommend(c, s), bottleneck: bottleneck(c, avg) }));
+  // Explicit target verdicts so nobody (human or copilot) has to eyeball "93%".
+  const verdict = (metric: string, actual: number, goal: number | null, higherIsBetter = true, projected?: number) => {
+    if (goal == null) return { metric, actual, goal: null, status: "no target set" };
+    const gap = actual - goal;
+    const pct_of_goal = goal ? actual / goal : null;
+    let status: string;
+    if (!higherIsBetter) status = gap <= 0 ? `within budget by ${Math.abs(gap)}` : `OVER budget by ${gap}`;
+    else if (eventOver) status = gap >= 0 ? `target MET (+${gap})` : `target MISSED by ${-gap}`;
+    else if (projected != null) status = projected >= goal ? `projected to meet target (projection ${projected})` : `BEHIND: projected ${projected}, short by ${goal - projected}`;
+    else status = gap >= 0 ? `target already reached (+${gap})` : `${-gap} still needed`;
+    return { metric, actual, goal, gap, pct_of_goal, status };
+  };
+  const target_status = target ? [
+    verdict("verified_unique_visitors", t.verified_visitors, Number(target.visitors_goal), true, eventOver ? undefined : projected_visitors),
+    verdict("registrations", t.registrations, Number(target.registration_goal)),
+    verdict("identified_external_people", t.identified, Number(target.identified_goal)),
+    verdict("marketing_spend_inr", t.spend_inr, Number(target.budget_inr), false),
+  ] : [];
   return {
+    target_status,
     as_of: asOf, event: EVENT, event_over: eventOver, totals: t, target, settings: s,
     funnel: {
       impressions: sum("impressions"), clicks: sum("clicks"), landing_page_sessions: sum("landing_page_sessions"),

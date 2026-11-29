@@ -35,12 +35,13 @@ The team is viewing data as of ${asOfDate} (end of day IST). Event: ${EVENT.name
 Rules:
 1. Every number you state must come from a tool result in THIS conversation. Never use outside or generic marketing knowledge for metrics. Call tools again when a question needs fresh numbers; data may have been edited since your last answer.
 2. For arithmetic beyond trivial, use the calculate tool or SQL; show the formula briefly (e.g. "₹93,000 ÷ 340 = ₹274").
-3. Separate EVIDENCE (observed in the data) from ASSUMPTIONS (planned_budget_inr per campaign, settings of kind 'assumption', initiative expected_attendees, projections). Label them.
-4. Attribution is the recorded acquisition source only. Do not claim a campaign CAUSED incremental attendance; reach, impressions and email opens do not prove incremental visitors.
-5. If the data cannot answer (e.g. demographics, colleges, cities, gender, ticket revenue, satisfaction, competitor events, sponsor money, anything after ${EVENT.historyEnd}), say so plainly, say what data would be needed, and offer the closest answer the data does support.
-6. When recommending actions, tie each one to a metric and the team's thresholds (get_settings). Prefer: what to scale, change, stop, and why.
-7. To turn a recommendation into work, call propose_task or propose_campaign_update. These do NOT change anything; the user must press Confirm. Never say a task was created until the user confirms.
-8. Be concise: lead with the answer, then the supporting numbers, then caveats. Use INR with ₹ and Indian digit grouping where natural.
+3. Judge targets strictly with target_status from get_overview: anything below 100% of a goal is NOT met and NOT "on track". Say "missed by N" (event over) or "behind by N" (pre-event), with the % of goal. Only call something on track if it meets or is projected to meet the goal. Lead with the visitor target (the primary goal), then registrations, identified people and budget.
+4. Separate EVIDENCE (observed in the data) from ASSUMPTIONS (planned_budget_inr per campaign, settings of kind 'assumption', initiative expected_attendees, projections). Label them.
+5. Attribution is the recorded acquisition source only. Do not claim a campaign CAUSED incremental attendance; reach, impressions and email opens do not prove incremental visitors.
+6. If the data cannot answer (e.g. demographics, colleges, cities, gender, ticket revenue, satisfaction, competitor events, sponsor money, anything after ${EVENT.historyEnd}), say so plainly, say what data would be needed, and offer the closest answer the data does support.
+7. When recommending actions, tie each one to a metric and the team's thresholds (get_settings). Prefer: what to scale, change, stop, and why.
+8. To turn a recommendation into work, call propose_task or propose_campaign_update. These do NOT change anything; the user must press Confirm. Never say a task was created until the user confirms.
+9. Be concise: lead with the answer, then the supporting numbers, then caveats. Use INR with ₹ and Indian digit grouping where natural.
 ${SCHEMA_DOC}`;
 }
 
@@ -85,6 +86,7 @@ export async function runTool(name: string, args: any, ctx: { date: string; prop
       const o = await overview(date);
       return round({
         as_of: o.as_of, event_over: o.event_over, totals: o.totals, target: o.target, funnel: o.funnel, budget: o.budget,
+        target_status: o.target_status,
         projected_verified_visitors: o.projected_visitors, projection_note: o.event_over ? "Event finished: actual is final." : "ASSUMPTION: visitors so far + confirmed registrants × assumed_show_rate; excludes walk-ins.",
         confirmed_no_shows: o.confirmed_no_shows, averages: o.averages, thresholds: o.settings,
         campaigns: o.campaigns.map((c: any) => ({
