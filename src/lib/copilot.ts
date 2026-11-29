@@ -26,6 +26,9 @@ Postgres tables (timestamps are timestamptz; event timezone Asia/Kolkata):
 - initiatives(initiative_id, rank, name, concept, budget_inr, expected_attendees [model estimate], owner_name, status, primary_kpi, scale_rule, stop_rule, linked_campaign_ids text[])
 - settings(key, value, label, kind[threshold|assumption])
 - change_log(change_id, occurred_at, entity, entity_id, action, detail jsonb)
+Convenience views (PREFER these; they already exclude internal/staff/test people):
+- v_external_registrations(registration_id, person_id, campaign_id, campaign_name, registered_at, latest_status) -- latest_status = final status (latest version overall; for an earlier as-of date filter registration_history yourself)
+- v_verified_visitors(person_id, campaign_id, campaign_name, first_admitted_at) -- one row per distinct external verified visitor; campaign_id null = walk-in
 Definitions: verified visitor = DISTINCT external person with result='admitted' AND verification='verified'. Registrations = DISTINCT external person_id. Exclude internal/staff/test people from attendee metrics.`;
 
 export function systemPrompt(asOfDate: string) {
@@ -175,8 +178,27 @@ export async function calculate(expression: string) {
   return { expression, result: (r.rows[0] as any)?.result };
 }
 
+const VIEWS_SQL = `
+create or replace view v_external_registrations as
+  select r.registration_id, r.person_id, r.campaign_id, c.campaign_name, r.registered_at,
+         (select h.status from registration_history h where h.registration_id = r.registration_id order by h.effective_at desc, h.history_id desc limit 1) as latest_status
+    from registrations r join people p using (person_id) left join campaigns c using (campaign_id)
+   where p.person_type = 'external';
+create or replace view v_verified_visitors as
+  select k.person_id, (array_agg(k.campaign_id order by k.occurred_at))[1] as campaign_id,
+         (array_agg(c.campaign_name order by k.occurred_at))[1] as campaign_name, min(k.occurred_at) as first_admitted_at
+    from checkins k join people p using (person_id) left join campaigns c on c.campaign_id = k.campaign_id
+   where p.person_type = 'external' and k.result = 'admitted' and k.verification = 'verified'
+   group by k.person_id;`;
+const g = globalThis as unknown as { _viewsReady?: Promise<unknown> };
+export function ensureViews() {
+  if (!g._viewsReady) g._viewsReady = pool().query(VIEWS_SQL).catch((e) => { g._viewsReady = undefined; throw e; });
+  return g._viewsReady;
+}
+
 export async function chat(messages: { role: "user" | "assistant"; content: string }[], date: string) {
   if (!process.env.OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not set on the server.");
+  await ensureViews();
   const client = new OpenAI();
   const model = process.env.OPENAI_MODEL || "gpt-4.1-mini";
   const ctx = { date, proposals: [] as Proposal[] };
