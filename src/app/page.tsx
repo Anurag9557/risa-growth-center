@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, Line } from "recharts";
 import { useApp, useData } from "@/components/AppContext";
 import { PageHeader } from "@/components/Shell";
-import { inr, num, pct, compactInr, ACTION_STYLE, ACTION_DOT } from "@/components/format";
+import { laterSpend, inr, num, pct, compactInr, ACTION_STYLE, ACTION_DOT } from "@/components/format";
 
 const tip = { contentStyle: { borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12, boxShadow: "0 8px 24px -12px rgba(15,23,42,.25)" } };
 
@@ -44,7 +44,9 @@ export default function Dashboard() {
       foot: o.event_over ? `${num(t.walk_in_visitors)} walk-ins · ${num(o.confirmed_no_shows)} confirmed no-shows` : `Projection ${num(o.projected_visitors)} (assumed ${pct(s.assumed_show_rate)} show rate)` },
     { label: "Registered people", value: num(t.registrations), goal: tg?.registration_goal, actual: t.registrations, v: st.registrations, k: "cumulative_registrations", color: "#4f46e5", foot: `${pct(f.confirmed / Math.max(1, f.registrations))} hold a confirmed status` },
     { label: "Identified people", value: num(t.identified), goal: tg?.identified_goal, actual: t.identified, v: st.identified_external_people, k: "", color: "#6366f1", foot: "Distinct external people who identified themselves" },
-    { label: "Marketing spend", value: inr(t.spend_inr), goal: tg?.budget_inr, actual: t.spend_inr, v: st.marketing_spend_inr, k: "cumulative_spend", color: "#f59e0b", money: true, foot: t.verified_visitors ? `${inr(t.spend_inr / t.verified_visitors)} per verified visitor` : "Cost per visitor available after the event" },
+    { label: "Marketing spend", value: inr(t.spend_inr), goal: tg?.budget_inr, actual: t.spend_inr, v: st.marketing_spend_inr, k: "cumulative_spend", color: "#f59e0b", money: true, foot: o.spend_note
+        ? `${inr(t.spend_inr / Math.max(1, t.verified_visitors))} per verified visitor · ${laterSpend(t.spend_posted_after_as_of_inr)}, final ${inr(t.spend_inr + t.spend_posted_after_as_of_inr)}`
+        : t.verified_visitors ? `${inr(t.spend_inr / t.verified_visitors)} per verified visitor` : "Cost per visitor available after the event" },
   ];
 
   const stages = [

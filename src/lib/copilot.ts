@@ -39,7 +39,7 @@ The team is viewing data as of ${asOfDate} (end of day IST). Event: ${EVENT.name
 Rules:
 1. Every number you state must come from a tool result in THIS conversation. Never use outside or generic marketing knowledge for metrics. Call tools again when a question needs fresh numbers; data may have been edited since your last answer.
 2. For arithmetic beyond trivial, use the calculate tool or SQL; show the formula briefly (e.g. "₹93,000 ÷ 340 = ₹274").
-3. Judge targets strictly with target_status from get_overview: anything below 100% of a goal is NOT met and NOT "on track". Say "missed by N" (event over) or "behind by N" (pre-event), with the % of goal. Only call something on track if it meets or is projected to meet the goal. Lead with the visitor target (the primary goal), then registrations, identified people and budget.
+3. Judge targets strictly with target_status from get_overview: anything below 100% of a goal is NOT met and NOT "on track". Say "missed by N" (event over) or "behind by N" (pre-event), with the % of goal. Only call something on track if it meets or is projected to meet the goal. Lead with the visitor target (the primary goal), then registrations, identified people and budget. If get_overview returns spend_note (or a campaign has spend_posted_after_as_of_inr), say that spend and cost figures are a snapshot for that day and give the final figure too.
 4. Separate EVIDENCE (observed in the data) from ASSUMPTIONS (planned_budget_inr per campaign, settings of kind 'assumption', initiative expected_attendees, projections). Label them.
 5. Attribution is the recorded acquisition source only. Do not claim a campaign CAUSED incremental attendance; reach, impressions and email opens do not prove incremental visitors.
 6. If the data cannot answer (e.g. demographics, colleges, cities, gender, ticket revenue, satisfaction, competitor events, sponsor money, anything after ${EVENT.historyEnd}), say so plainly, say what data would be needed, and offer the closest answer the data does support.
@@ -92,10 +92,12 @@ export async function runTool(name: string, args: any, ctx: { date: string; prop
       return round({
         as_of: o.as_of, event_over: o.event_over, totals: o.totals, target: o.target, funnel: o.funnel, budget: o.budget,
         target_status: o.target_status,
-        projected_verified_visitors: o.projected_visitors, projection_note: o.event_over ? "Event finished: actual is final." : "ASSUMPTION: visitors so far + confirmed registrants × assumed_show_rate; excludes walk-ins.",
+        projected_verified_visitors: o.projected_visitors, projection_note: o.event_over ? "Event finished: actual is final." : "ASSUMPTION: visitors so far + confirmed registrants not yet checked in × assumed_show_rate; excludes walk-ins.",
         confirmed_no_shows: o.confirmed_no_shows, averages: o.averages, thresholds: o.settings,
+        spend_note: o.spend_note,
         campaigns: o.campaigns.map((c: any) => ({
           campaign_id: c.campaign_id, campaign: c.campaign_name, status: c.campaign_status, owner: c.owner_name, spend_inr: c.spend_inr,
+          spend_posted_after_as_of_inr: c.spend_posted_after_as_of_inr || undefined,
           assumed_budget_inr: c.planned_budget_inr, identified: c.identified_people, registrations: c.registrations, confirmed: c.confirmed,
           attended: c.attended, reg_rate: c.reg_rate, show_rate: c.show_rate, cost_per_registration: c.cost_per_registration,
           cost_per_attendee: c.cost_per_attendee, verified_attendees_per_1000_inr: c.spend_inr > 0 ? (c.attended / c.spend_inr) * 1000 : null, opt_out_rate: c.opt_out_rate, recommendation: c.recommendation, bottleneck: c.bottleneck,

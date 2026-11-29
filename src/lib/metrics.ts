@@ -50,6 +50,9 @@ export async function campaignFunnel(asOf: string) {
        select campaign_id, sum(impressions) imp, sum(clicks) clk, sum(reported_reach) reach,
               sum(landing_page_sessions) lps, sum(registration_starts) rstarts, sum(marketing_spend_inr) spend
          from daily_marketing where activity_date <= ($1::timestamptz at time zone 'Asia/Kolkata')::date group by campaign_id),
+     later as (
+       select campaign_id, sum(marketing_spend_inr) spend_later
+         from daily_marketing where activity_date > ($1::timestamptz at time zone 'Asia/Kolkata')::date group by campaign_id),
      ident as (
        select first_campaign_id campaign_id, count(*) ppl from people
         where person_type = 'external' and first_seen_at <= $1 group by 1),
@@ -68,10 +71,11 @@ export async function campaignFunnel(asOf: string) {
      select c.campaign_id, c.campaign_name, c.channel, c.owner_name, c.status as campaign_status, c.planned_budget_inr,
             coalesce(dm.imp,0) impressions, coalesce(dm.clk,0) clicks, coalesce(dm.reach,0) reported_reach,
             coalesce(dm.lps,0) landing_page_sessions, coalesce(dm.rstarts,0) registration_starts, coalesce(dm.spend,0) spend_inr,
+            coalesce(later.spend_later,0) spend_posted_after_as_of_inr,
             coalesce(ident.ppl,0) identified_people, coalesce(optouts.n,0) opt_outs,
             coalesce(rg.regs,0) registrations, coalesce(rg.confirmed,0) confirmed, coalesce(rg.cancelled,0) cancelled,
             coalesce(rg.waitlisted,0) waitlisted, coalesce(rg.interested,0) interested, coalesce(rg.attended,0) attended, coalesce(rg.confirmed_no_show,0) confirmed_not_attended
-       from campaigns c left join dm using (campaign_id) left join ident using (campaign_id)
+       from campaigns c left join dm using (campaign_id) left join later using (campaign_id) left join ident using (campaign_id)
        left join optouts using (campaign_id) left join rg using (campaign_id)
       order by c.campaign_id`, [asOf]);
   return rows.map((r) => {
@@ -99,7 +103,8 @@ export async function totals(asOf: string) {
          where c.result='admitted' and c.verification='verified' and c.occurred_at <= $1
            and not exists (select 1 from registrations r where r.person_id=c.person_id and r.registered_at <= $1)) walk_in_visitors,
        (select count(*) from checkins where occurred_at <= $1 and not (result='admitted' and verification='verified')) non_verified_checkins,
-       (select coalesce(sum(marketing_spend_inr),0) from daily_marketing where activity_date <= ($1::timestamptz at time zone 'Asia/Kolkata')::date) spend_inr`,
+       (select coalesce(sum(marketing_spend_inr),0) from daily_marketing where activity_date <= ($1::timestamptz at time zone 'Asia/Kolkata')::date) spend_inr,
+       (select coalesce(sum(marketing_spend_inr),0) from daily_marketing where activity_date > ($1::timestamptz at time zone 'Asia/Kolkata')::date) spend_posted_after_as_of_inr`,
     [asOf]);
   return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Number(v)]));
 }
@@ -150,9 +155,10 @@ export async function overview(date?: string | null) {
     reg_rate: ratio(sum("registrations"), sum("identified_people")),
     show_rate: ratio(sum("attended"), sum("registrations")),
   };
-  const eventOver = (date ?? EVENT.historyEnd) > EVENT.end;
+  const eventOver = (date ?? EVENT.historyEnd) >= EVENT.end; // snapshot = end of day, so the last event day is final
   // Projection: after the event the actual is final; before it, visitors so far + confirmed × assumed show rate + walk-ins (2025 level not known in advance -> excluded).
-  const projected_visitors = eventOver ? t.verified_visitors : Math.round(t.verified_visitors + sum("confirmed") * s.assumed_show_rate);
+  // Only confirmed people who have NOT checked in yet are added, so day 1 of the event isn't double counted.
+  const projected_visitors = eventOver ? t.verified_visitors : Math.round(t.verified_visitors + sum("confirmed_not_attended") * s.assumed_show_rate);
   const campaigns = camps.map((c) => ({ ...c, recommendation: recommend(c, s), bottleneck: bottleneck(c, avg) }));
   // Explicit target verdicts so nobody (human or copilot) has to eyeball "93%".
   const verdict = (metric: string, actual: number, goal: number | null, higherIsBetter = true, projected?: number) => {
@@ -184,6 +190,10 @@ export async function overview(date?: string | null) {
     projected_visitors,
     confirmed_no_shows: eventOver ? sum("confirmed_not_attended") : null,
     budget: target ? { budget_inr: Number(target.budget_inr), spend_inr: t.spend_inr, remaining_inr: Number(target.budget_inr) - t.spend_inr } : null,
+    // Spend rows dated after the snapshot (after the event these are vendor credits, i.e. negative). Snapshot metrics exclude them by design.
+    spend_note: eventOver && t.spend_posted_after_as_of_inr !== 0
+      ? `Snapshot as of ${date ?? EVENT.historyEnd}. ${t.spend_posted_after_as_of_inr < 0 ? "Vendor credits" : "Spend adjustments"} of ${t.spend_posted_after_as_of_inr} INR are dated after this day, so final spend is ${t.spend_inr + t.spend_posted_after_as_of_inr} INR.`
+      : null,
     campaigns,
   };
 }

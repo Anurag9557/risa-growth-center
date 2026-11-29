@@ -37,7 +37,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const chatOpen = chatPref ?? wide === true;
   const setChatOpen = (f: (o: boolean) => boolean) => setChatPref(f(chatOpen));
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
-  const eventOver = date > "2025-04-13";
+  const eventOver = date >= "2025-04-13"; // snapshots are end of day, so 13 Apr is already final
+  const eventLive = !eventOver && date >= "2025-04-12";
 
   return (
     <div className="min-h-screen lg:flex">
@@ -65,7 +66,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <input id="asof-side" type="date" min="2025-01-15" max="2025-04-20" value={date} onChange={(e) => e.target.value && setDate(e.target.value)}
               className="mt-1.5 w-full rounded-lg bg-slate-900 border border-white/10 px-2.5 py-1.5 text-sm text-white [color-scheme:dark] focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
             <div className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400">
-              <span className={`w-1.5 h-1.5 rounded-full ${eventOver ? "bg-teal-400" : "bg-amber-400"}`} />{eventOver ? "Event finished · 12–13 Apr 2025" : "Pre-event snapshot"}
+              <span className={`w-1.5 h-1.5 rounded-full ${eventOver ? "bg-teal-400" : "bg-amber-400"}`} />{eventOver ? "Event finished · 12–13 Apr 2025" : eventLive ? "Event day 1 snapshot" : "Pre-event snapshot"}
             </div>
           </div>
           <button onClick={() => setChatOpen((o) => !o)} className="w-full flex items-center justify-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium py-2 transition">

@@ -3,7 +3,7 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, useApp, useData } from "@/components/AppContext";
-import { inr, num, pct, ACTION_STYLE } from "@/components/format";
+import { inr, num, pct, laterSpend, ACTION_STYLE } from "@/components/format";
 
 const FIELDS = ["impressions", "clicks", "reported_reach", "landing_page_sessions", "registration_starts", "marketing_spend_inr"] as const;
 
@@ -31,6 +31,9 @@ export default function CampaignDetail({ params }: { params: Promise<{ id: strin
         <span className={`badge ${ACTION_STYLE[c.recommendation.action]}`}>{c.recommendation.action}</span>
         <span className="text-sm text-slate-500">{c.recommendation.reasons.join(" ")}</span>
       </div>
+      {o.event_over && c.spend_posted_after_as_of_inr !== 0 && (
+        <div className="text-sm text-amber-900 bg-amber-50 ring-1 ring-amber-200 rounded-xl px-3.5 py-2.5">Figures are a snapshot at the end of {date}: {laterSpend(c.spend_posted_after_as_of_inr)}, so final spend is {inr(c.spend_inr + c.spend_posted_after_as_of_inr)} and final cost per verified attendee is {inr((c.spend_inr + c.spend_posted_after_as_of_inr) / Math.max(1, c.attended))}.</div>
+      )}
       {msg && <div className="text-sm bg-indigo-50 text-indigo-800 rounded p-2">{msg}</div>}
       <div className="@container space-y-5">
       <div className="grid grid-cols-2 @xl:grid-cols-4 @6xl:grid-cols-8 gap-3">

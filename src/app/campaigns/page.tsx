@@ -2,7 +2,7 @@
 import { PageHeader } from "@/components/Shell";
 import Link from "next/link";
 import { useApp, useData } from "@/components/AppContext";
-import { inr, num, pct, ACTION_STYLE } from "@/components/format";
+import { inr, num, pct, laterSpend, ACTION_STYLE } from "@/components/format";
 
 export default function Campaigns() {
   const { date } = useApp();
@@ -39,6 +39,9 @@ export default function Campaigns() {
                   </div>
                 ))}
               </dl>
+              {o.event_over && c.spend_posted_after_as_of_inr !== 0 && (
+                <div className="text-[11px] text-amber-800 bg-amber-50 rounded-lg px-2.5 py-1.5">Snapshot figure: {laterSpend(c.spend_posted_after_as_of_inr)}. Final ₹/attendee {inr((c.spend_inr + c.spend_posted_after_as_of_inr) / Math.max(1, c.attended))}.</div>
+              )}
               <div className="mt-auto pt-3 border-t border-slate-100 flex items-center text-xs text-slate-500">
                 <span className="capitalize">Status: {c.campaign_status}</span>
                 <span className="ml-auto font-medium text-indigo-600 group-hover:translate-x-0.5 transition">Edit campaign →</span>
