@@ -36,7 +36,7 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-export default function ChatPanel({ onClose }: { onClose?: () => void }) {
+export default function ChatPanel({ onClose, open = true }: { onClose?: () => void; open?: boolean }) {
   const { date, refresh } = useApp();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -47,8 +47,8 @@ export default function ChatPanel({ onClose }: { onClose?: () => void }) {
     try { localStorage.setItem("chat", JSON.stringify(msgs.slice(-40))); } catch {}
     // Scroll only the conversation pane (never the page), and leave the intro at the top while it is empty.
     const s = scroller.current;
-    if (s && (msgs.length > 0 || busy)) s.scrollTo({ top: s.scrollHeight, behavior: "smooth" });
-  }, [msgs, busy]);
+    if (open && s && (msgs.length > 0 || busy)) s.scrollTo({ top: s.scrollHeight, behavior: "smooth" });
+  }, [msgs, busy, open]);
 
   async function send(text: string) {
     if (!text.trim() || busy) return;

@@ -6,11 +6,11 @@ import { useApp } from "./AppContext";
 import ChatPanel from "./ChatPanel";
 import { IconCalendar, IconCheck, IconDashboard, IconMegaphone, IconSliders, IconSpark, IconTarget } from "./Icons";
 
-/** true at ≥1280px (side panel), false below (bottom drawer), null before the first client render. */
+/** true at ≥1024px (side drawer), false below (bottom sheet), null before the first client render. */
 function useWide() {
   const [wide, setWide] = useState<boolean | null>(null);
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1280px)");
+    const mq = window.matchMedia("(min-width: 1024px)");
     const sync = () => setWide(mq.matches);
     sync();
     mq.addEventListener("change", sync);
@@ -31,11 +31,15 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { date, setDate } = useApp();
   const wide = useWide();
-  // Until the user toggles it, the analyst is open as a side panel on wide screens and closed on narrow ones,
-  // so the drawer never covers the dashboard on first load. Only one ChatPanel is ever mounted.
-  const [chatPref, setChatPref] = useState<boolean | null>(null);
-  const chatOpen = chatPref ?? wide === true;
-  const setChatOpen = (f: (o: boolean) => boolean) => setChatPref(f(chatOpen));
+  // The analyst starts collapsed and opens as an overlay drawer, so the page layout never reflows.
+  // One ChatPanel stays mounted (hidden when closed) so an answer in progress is not lost.
+  const [chatOpen, setChatOpenState] = useState(false);
+  const setChatOpen = (f: (o: boolean) => boolean) => setChatOpenState(f);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setChatOpenState(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const eventOver = date >= "2025-04-13"; // snapshots are end of day, so 13 Apr is already final
   const eventLive = !eventOver && date >= "2025-04-12";
@@ -94,16 +98,20 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1 min-w-0 flex">
         <main className="flex-1 min-w-0 px-4 py-5 lg:px-8 lg:py-7 space-y-5 max-w-[1500px]">{children}</main>
-        {chatOpen && wide === true && (
-          <aside className="flex flex-col w-[400px] shrink-0 border-l border-slate-200 bg-white sticky top-0 h-screen">
-            <ChatPanel onClose={() => setChatOpen(() => false)} />
-          </aside>
-        )}
       </div>
-      {chatOpen && wide === false && (
-        <div className="fixed inset-x-0 bottom-0 z-30 h-[72vh] bg-white border-t border-slate-200 shadow-2xl rounded-t-2xl flex flex-col overflow-hidden">
-          <ChatPanel onClose={() => setChatOpen(() => false)} />
+      {wide !== null && (
+        <div role="dialog" aria-label="AI Growth Analyst" aria-hidden={!chatOpen}
+          className={!chatOpen ? "hidden" : wide
+            ? "drawer-in fixed right-0 top-0 z-40 h-screen w-[400px] max-w-full flex flex-col bg-white border-l border-slate-200 shadow-[0_0_0_1px_rgba(15,23,42,0.04),-24px_0_48px_-24px_rgba(15,23,42,0.35)]"
+            : "sheet-in fixed inset-x-0 bottom-0 z-40 h-[78vh] flex flex-col overflow-hidden bg-white border-t border-slate-200 shadow-2xl rounded-t-2xl"}>
+          <ChatPanel open={chatOpen} onClose={() => setChatOpen(() => false)} />
         </div>
+      )}
+      {!chatOpen && (
+        <button onClick={() => setChatOpen(() => true)} aria-label="Open AI analyst"
+          className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-teal-600 text-white pl-3.5 pr-4 py-2.5 text-sm font-medium shadow-lg shadow-indigo-900/25 hover:shadow-xl hover:brightness-110 transition">
+          <span className="w-6 h-6 rounded-full bg-white/20 grid place-items-center"><IconSpark className="w-3.5 h-3.5" /></span>Ask the analyst
+        </button>
       )}
     </div>
   );

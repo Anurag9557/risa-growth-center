@@ -21,3 +21,9 @@ export const ACTION_DOT: Record<string, string> = {
 
 /** Spend dated after the "data as of" day: negative = vendor credit, positive = more spend. */
 export const laterSpend = (v: number) => v < 0 ? `${inr(-v)} vendor credit dated after this day` : `${inr(v)} more spend dated after this day`;
+
+/** Decision colours: a stripe per action, and a short label ("keep" reads as "watch"). */
+export const ACTION_STRIPE: Record<string, string> = {
+  scale: "bg-emerald-500", keep: "bg-amber-400", change: "bg-amber-500", stop: "bg-rose-500", "too early": "bg-sky-500",
+};
+export const ACTION_LABEL: Record<string, string> = { scale: "Scale", keep: "Watch", change: "Change", stop: "Stop", "too early": "Too early" };

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, Line } from "recharts";
-import { useApp, useData } from "@/components/AppContext";
+import { useState } from "react";
+import { api, useApp, useData } from "@/components/AppContext";
 import { PageHeader } from "@/components/Shell";
 import { laterSpend, inr, num, pct, compactInr, ACTION_STYLE, ACTION_DOT } from "@/components/format";
 
@@ -28,10 +29,22 @@ function Spark({ data, k, color }: { data: any[]; k: string; color: string }) {
   );
 }
 
+/** A task drafted from a decision-board card: the decision, its reasons and the campaign owner. */
+function taskFor(c: any, s: any) {
+  const a = c.recommendation.action;
+  const stage = c.bottleneck?.stage?.split(" (")[0];
+  const title = a === "scale" ? `Scale ${c.campaign_name} while cost per verified attendee stays at or below ${inr(s.scale_max_cost_per_attendee)}`
+    : a === "stop" ? `Cut or stop ${c.campaign_name}`
+    : `Fix ${stage ? stage.toLowerCase() : "the weakest stage"} for ${c.campaign_name}`;
+  return { title, description: c.recommendation.reasons.join(" "), campaign_id: c.campaign_id, owner_name: c.owner_name, priority: a === "stop" ? "high" : "medium", source: "manual" };
+}
+
 export default function Dashboard() {
-  const { date } = useApp();
+  const { date, refresh } = useApp();
   const { data: o, error } = useData<any>(`/api/overview?date=${date}`);
   const { data: ts } = useData<any[]>(`/api/timeseries?date=${date}`);
+  const { data: tasks } = useData<any[]>("/api/tasks");
+  const [made, setMade] = useState<Record<string, string>>({});
   if (error) return <div className="card text-rose-700">Could not load data: {error}{/does not exist/.test(error) && <> · The database is empty. Open <a className="underline" href="/api/setup">/api/setup</a> once to load the original dataset.</>}</div>;
   if (!o) return <Skeleton />;
   const t = o.totals, tg = o.target, f = o.funnel, s = o.settings;
@@ -66,7 +79,7 @@ export default function Dashboard() {
         <span className="chip">Synthetic data</span>
       </PageHeader>
 
-      <div className="@container"><section className="grid gap-4 grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4">
+      <div className="@container"><section className="grid gap-4 grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4">
         {kpis.map((k) => {
           const p = k.goal ? k.actual / k.goal : null;
           const good = k.money ? (p ?? 0) <= 1 : (p ?? 0) >= 1;
@@ -101,12 +114,31 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2"><span className={`w-2 h-2 rounded-full ${ACTION_DOT[a]}`} /><div className="font-semibold text-sm">{head[0]}</div><span className="text-xs text-slate-400">{list.length}</span></div>
                 <div className="text-[11px] text-slate-500 mb-2">{head[1]}</div>
                 <div className="space-y-2">
-                  {list.map((c: any) => (
-                    <Link key={c.campaign_id} href={`/campaigns/${c.campaign_id}`} className="block rounded-lg bg-white border border-slate-200 px-3 py-2 hover:border-indigo-300 transition">
-                      <div className="flex items-center justify-between gap-2"><span className="font-medium text-sm">{c.campaign_name}</span><span className="text-sm font-semibold tnum">{c.cost_per_attendee ? inr(c.cost_per_attendee) : "—"}<span className="text-[10px] text-slate-400 font-normal"> /attendee</span></span></div>
-                      <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">{c.recommendation.reasons[0]}</div>
-                    </Link>
-                  ))}
+                  {list.map((c: any) => {
+                    const draft = taskFor(c, s);
+                    const existing = (tasks ?? []).find((x) => x.title === draft.title && x.status !== "done");
+                    const state = made[c.campaign_id] ?? (existing ? `open:${existing.task_id}` : "");
+                    const create = async () => {
+                      setMade((m) => ({ ...m, [c.campaign_id]: "saving" }));
+                      try { const t = await api("/api/tasks", "POST", draft); setMade((m) => ({ ...m, [c.campaign_id]: `new:${t.task_id}` })); refresh(); }
+                      catch (e: any) { setMade((m) => ({ ...m, [c.campaign_id]: `err:${e.message}` })); }
+                    };
+                    return (
+                      <div key={c.campaign_id} className="rounded-lg bg-white border border-slate-200 px-3 py-2 hover:border-indigo-300 transition">
+                        <Link href={`/campaigns/${c.campaign_id}`} className="block">
+                          <div className="flex items-center justify-between gap-2"><span className="font-medium text-sm">{c.campaign_name}</span><span className="text-sm font-semibold tnum">{c.cost_per_attendee ? inr(c.cost_per_attendee) : "—"}<span className="text-[10px] text-slate-400 font-normal"> /attendee</span></span></div>
+                          <div className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">{c.recommendation.reasons[0]}</div>
+                        </Link>
+                        <div className="mt-2 pt-2 border-t border-slate-100 flex items-center gap-2 text-[11px]">
+                          {state.startsWith("new:") || state.startsWith("open:")
+                            ? <Link href="/tasks" className="text-emerald-700 font-medium hover:underline">✓ Task #{state.split(":")[1]} {state.startsWith("new:") ? "created" : "is open"} · view</Link>
+                            : <button onClick={create} disabled={state === "saving"} title={draft.title} className="font-medium text-indigo-700 hover:text-indigo-900 disabled:opacity-50">{state === "saving" ? "Creating…" : "+ Create task"}</button>}
+                          {state.startsWith("err:") && <span className="text-rose-700 truncate">{state.slice(4)}</span>}
+                          <span className="ml-auto text-slate-400 truncate">owner {c.owner_name}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
                   {!list.length && <div className="text-xs text-slate-400 px-1">None</div>}
                 </div>
               </div>
