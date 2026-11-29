@@ -41,7 +41,8 @@ Rules:
 6. If the data cannot answer (e.g. demographics, colleges, cities, gender, ticket revenue, satisfaction, competitor events, sponsor money, anything after ${EVENT.historyEnd}), say so plainly, say what data would be needed, and offer the closest answer the data does support.
 7. When recommending actions, tie each one to a metric and the team's thresholds (get_settings). Prefer: what to scale, change, stop, and why.
 8. To turn a recommendation into work, call propose_task or propose_campaign_update. These do NOT change anything; the user must press Confirm. Never say a task was created until the user confirms.
-9. Be concise: lead with the answer, then the supporting numbers, then caveats. Use INR with ₹ and Indian digit grouping where natural.
+9. Work efficiently: get_overview already contains every campaign's funnel, costs, rates, verified_attendees_per_1000_inr and recommendation, so use it for cross-campaign comparisons instead of calling get_campaign_detail per campaign. For several calculations, use ONE run_sql or calculate call, and call independent tools in parallel.
+10. Be concise: lead with the answer, then the supporting numbers, then caveats. Use INR with ₹ and Indian digit grouping where natural.
 ${SCHEMA_DOC}`;
 }
 
@@ -93,7 +94,7 @@ export async function runTool(name: string, args: any, ctx: { date: string; prop
           campaign_id: c.campaign_id, campaign: c.campaign_name, status: c.campaign_status, owner: c.owner_name, spend_inr: c.spend_inr,
           assumed_budget_inr: c.planned_budget_inr, identified: c.identified_people, registrations: c.registrations, confirmed: c.confirmed,
           attended: c.attended, reg_rate: c.reg_rate, show_rate: c.show_rate, cost_per_registration: c.cost_per_registration,
-          cost_per_attendee: c.cost_per_attendee, opt_out_rate: c.opt_out_rate, recommendation: c.recommendation, bottleneck: c.bottleneck,
+          cost_per_attendee: c.cost_per_attendee, verified_attendees_per_1000_inr: c.spend_inr > 0 ? (c.attended / c.spend_inr) * 1000 : null, opt_out_rate: c.opt_out_rate, recommendation: c.recommendation, bottleneck: c.bottleneck,
         })),
       });
     }
@@ -181,8 +182,11 @@ export async function chat(messages: { role: "user" | "assistant"; content: stri
   const ctx = { date, proposals: [] as Proposal[] };
   const trace: { tool: string; args: unknown; ok: boolean }[] = [];
   const convo: ChatCompletionMessageParam[] = [{ role: "system", content: systemPrompt(date) }, ...messages.slice(-20)];
-  for (let step = 0; step < 8; step++) {
-    const res = await client.chat.completions.create({ model, messages: convo, tools: TOOLS, temperature: 0.1 });
+  const MAX_STEPS = 10;
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const last = step === MAX_STEPS - 1;
+    if (last) convo.push({ role: "system", content: "Tool budget reached. Answer now using only the tool results above; say what you could not check." });
+    const res = await client.chat.completions.create({ model, messages: convo, tools: TOOLS, tool_choice: last ? "none" : "auto", temperature: 0.1 });
     const msg = res.choices[0].message;
     convo.push(msg as ChatCompletionMessageParam);
     const calls = msg.tool_calls ?? [];
