@@ -1,0 +1,204 @@
+{
+ "assumptions": {
+  "budget_inr": 300000,
+  "marginal_cost_multiplier": {
+   "base": 1.5,
+   "stretch": 1.2
+  },
+  "no_show_recovery_rate": {
+   "base": 0.25,
+   "stretch": 0.4
+  },
+  "no_show_program_cost_inr": 20000,
+  "early_start_uplift": {
+   "base": 0.0,
+   "stretch": 0.1
+  },
+  "venue_capacity_unique_visitors": 4000,
+  "walk_ins": 125
+ },
+ "plan_spend": {
+  "College Partnerships": 71000,
+  "Student Referrals": 44000,
+  "Campus Ambassadors": 67000,
+  "Organic Search": 22000,
+  "Community Groups": 16000,
+  "Paid Social": 40000,
+  "Creator Partners": 20000
+ },
+ "baseline_2025": {
+  "verified_visitors": 2050,
+  "registrations": 2800,
+  "identified": 3625,
+  "spend_inr": 274000,
+  "cost_per_visitor": 134
+ },
+ "base": {
+  "case": "base",
+  "channels": [
+   {
+    "campaign": "Campus Ambassadors",
+    "spend_2025": 42000.0,
+    "spend_plan": 67000,
+    "attendees_2025": 390.0,
+    "attendees_plan": 545,
+    "registrations_plan": 726,
+    "identified_plan": 838,
+    "cost_per_attendee_plan": 123
+   },
+   {
+    "campaign": "College Partnerships",
+    "spend_2025": 31000.0,
+    "spend_plan": 71000,
+    "attendees_2025": 385.0,
+    "attendees_plan": 716,
+    "registrations_plan": 837,
+    "identified_plan": 930,
+    "cost_per_attendee_plan": 99
+   },
+   {
+    "campaign": "Paid Social",
+    "spend_2025": 93000.0,
+    "spend_plan": 40000,
+    "attendees_2025": 340.0,
+    "attendees_plan": 146,
+    "registrations_plan": 292,
+    "identified_plan": 413,
+    "cost_per_attendee_plan": 274
+   },
+   {
+    "campaign": "Student Referrals",
+    "spend_2025": 19000.0,
+    "spend_plan": 44000,
+    "attendees_2025": 275.0,
+    "attendees_plan": 516,
+    "registrations_plan": 657,
+    "identified_plan": 769,
+    "cost_per_attendee_plan": 85
+   },
+   {
+    "campaign": "Organic Search",
+    "spend_2025": 14000.0,
+    "spend_plan": 22000,
+    "attendees_2025": 195.0,
+    "attendees_plan": 269,
+    "registrations_plan": 345,
+    "identified_plan": 401,
+    "cost_per_attendee_plan": 82
+   },
+   {
+    "campaign": "Creator Partners",
+    "spend_2025": 59000.0,
+    "spend_plan": 20000,
+    "attendees_2025": 175.0,
+    "attendees_plan": 59,
+    "registrations_plan": 119,
+    "identified_plan": 166,
+    "cost_per_attendee_plan": 337
+   },
+   {
+    "campaign": "Community Groups",
+    "spend_2025": 16000.0,
+    "spend_plan": 16000,
+    "attendees_2025": 165.0,
+    "attendees_plan": 165,
+    "registrations_plan": 200,
+    "identified_plan": 250,
+    "cost_per_attendee_plan": 97
+   }
+  ],
+  "no_show_recovered": 144,
+  "walk_ins": 125,
+  "verified_visitors": 2685,
+  "capacity_binding": false,
+  "registrations": 3176,
+  "identified": 3767,
+  "spend_inr": 300000,
+  "cost_per_visitor": 112,
+  "uplift_vs_2025": 0.31
+ },
+ "stretch": {
+  "case": "stretch",
+  "channels": [
+   {
+    "campaign": "Campus Ambassadors",
+    "spend_2025": 42000.0,
+    "spend_plan": 67000,
+    "attendees_2025": 390.0,
+    "attendees_plan": 642,
+    "registrations_plan": 856,
+    "identified_plan": 987,
+    "cost_per_attendee_plan": 104
+   },
+   {
+    "campaign": "College Partnerships",
+    "spend_2025": 31000.0,
+    "spend_plan": 71000,
+    "attendees_2025": 385.0,
+    "attendees_plan": 879,
+    "registrations_plan": 1027,
+    "identified_plan": 1141,
+    "cost_per_attendee_plan": 81
+   },
+   {
+    "campaign": "Paid Social",
+    "spend_2025": 93000.0,
+    "spend_plan": 40000,
+    "attendees_2025": 340.0,
+    "attendees_plan": 146,
+    "registrations_plan": 292,
+    "identified_plan": 413,
+    "cost_per_attendee_plan": 274
+   },
+   {
+    "campaign": "Student Referrals",
+    "spend_2025": 19000.0,
+    "spend_plan": 44000,
+    "attendees_2025": 275.0,
+    "attendees_plan": 634,
+    "registrations_plan": 807,
+    "identified_plan": 945,
+    "cost_per_attendee_plan": 69
+   },
+   {
+    "campaign": "Organic Search",
+    "spend_2025": 14000.0,
+    "spend_plan": 22000,
+    "attendees_2025": 195.0,
+    "attendees_plan": 288,
+    "registrations_plan": 369,
+    "identified_plan": 428,
+    "cost_per_attendee_plan": 76
+   },
+   {
+    "campaign": "Creator Partners",
+    "spend_2025": 59000.0,
+    "spend_plan": 20000,
+    "attendees_2025": 175.0,
+    "attendees_plan": 59,
+    "registrations_plan": 119,
+    "identified_plan": 166,
+    "cost_per_attendee_plan": 337
+   },
+   {
+    "campaign": "Community Groups",
+    "spend_2025": 16000.0,
+    "spend_plan": 16000,
+    "attendees_2025": 165.0,
+    "attendees_plan": 182,
+    "registrations_plan": 220,
+    "identified_plan": 275,
+    "cost_per_attendee_plan": 88
+   }
+  ],
+  "no_show_recovered": 230,
+  "walk_ins": 125,
+  "verified_visitors": 3185,
+  "capacity_binding": false,
+  "registrations": 3690,
+  "identified": 4355,
+  "spend_inr": 300000,
+  "cost_per_visitor": 94,
+  "uplift_vs_2025": 0.554
+ }
+}

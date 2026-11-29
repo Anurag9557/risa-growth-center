@@ -1,0 +1,8 @@
+campaign_id,campaign,spend_inr,impressions,clicks,lp_sessions,identified_people,registrations,confirmed,cancelled,waitlisted,attended,reg_rate,show_rate,cost_per_reg,cost_per_attendee,opt_outs
+C01,Campus Ambassadors,42000,136929,4862,3685,600,520,480,23,13,390,0.867,0.75,81,108,18
+C04,College Partnerships,31000,150205,6736,5246,500,450,420,18,9,385,0.9,0.856,69,81,16
+C02,Paid Social,93000,325693,6867,5282,960,680,580,60,30,340,0.708,0.5,137,274,117
+C05,Student Referrals,19000,72438,3453,2575,410,350,320,18,9,275,0.854,0.786,54,69,14
+C06,Organic Search,14000,68402,2404,1893,290,250,225,17,6,195,0.862,0.78,56,72,11
+C03,Creator Partners,59000,209666,5274,4066,490,350,290,36,18,175,0.714,0.5,169,337,43
+C07,Community Groups,16000,65682,2474,1898,250,200,185,11,3,165,0.8,0.825,80,97,10
