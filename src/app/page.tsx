@@ -8,7 +8,7 @@ export default function Dashboard() {
   const { date } = useApp();
   const { data: o, error } = useData<any>(`/api/overview?date=${date}`);
   const { data: ts } = useData<any[]>(`/api/timeseries?date=${date}`);
-  if (error) return <div className="card text-rose-700">Could not load data: {error}</div>;
+  if (error) return <div className="card text-rose-700">Could not load data: {error}{/does not exist/.test(error) && <> · The database is empty. Open <a className="underline" href="/api/setup">/api/setup</a> once to load the original dataset.</>}</div>;
   if (!o) return <div className="card">Loading…</div>;
   const t = o.totals, tg = o.target, f = o.funnel;
 
