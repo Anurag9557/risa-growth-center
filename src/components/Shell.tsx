@@ -1,10 +1,23 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useApp } from "./AppContext";
 import ChatPanel from "./ChatPanel";
 import { IconCalendar, IconCheck, IconDashboard, IconMegaphone, IconSliders, IconSpark, IconTarget } from "./Icons";
+
+/** true at ≥1280px (side panel), false below (bottom drawer), null before the first client render. */
+function useWide() {
+  const [wide, setWide] = useState<boolean | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  return wide;
+}
 
 const NAV = [
   { href: "/", label: "Dashboard", Icon: IconDashboard },
@@ -17,7 +30,12 @@ const NAV = [
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { date, setDate } = useApp();
-  const [chatOpen, setChatOpen] = useState(true);
+  const wide = useWide();
+  // Until the user toggles it, the analyst is open as a side panel on wide screens and closed on narrow ones,
+  // so the drawer never covers the dashboard on first load. Only one ChatPanel is ever mounted.
+  const [chatPref, setChatPref] = useState<boolean | null>(null);
+  const chatOpen = chatPref ?? wide === true;
+  const setChatOpen = (f: (o: boolean) => boolean) => setChatPref(f(chatOpen));
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const eventOver = date > "2025-04-13";
 
@@ -75,15 +93,15 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1 min-w-0 flex">
         <main className="flex-1 min-w-0 px-4 py-5 lg:px-8 lg:py-7 space-y-5 max-w-[1500px]">{children}</main>
-        {chatOpen && (
-          <aside className="hidden xl:flex flex-col w-[400px] shrink-0 border-l border-slate-200 bg-white sticky top-0 h-screen">
-            <ChatPanel onClose={() => setChatOpen(false)} />
+        {chatOpen && wide === true && (
+          <aside className="flex flex-col w-[400px] shrink-0 border-l border-slate-200 bg-white sticky top-0 h-screen">
+            <ChatPanel onClose={() => setChatOpen(() => false)} />
           </aside>
         )}
       </div>
-      {chatOpen && (
-        <div className="xl:hidden fixed inset-x-0 bottom-0 z-30 h-[72vh] bg-white border-t border-slate-200 shadow-2xl rounded-t-2xl flex flex-col overflow-hidden">
-          <ChatPanel onClose={() => setChatOpen(false)} />
+      {chatOpen && wide === false && (
+        <div className="fixed inset-x-0 bottom-0 z-30 h-[72vh] bg-white border-t border-slate-200 shadow-2xl rounded-t-2xl flex flex-col overflow-hidden">
+          <ChatPanel onClose={() => setChatOpen(() => false)} />
         </div>
       )}
     </div>
