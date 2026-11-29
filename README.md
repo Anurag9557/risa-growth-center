@@ -136,7 +136,7 @@ The per-bet scale, change and stop rules are on slide 3 and on the Plan & bets p
 
 ### Deploy (free tiers)
 1. Create a Supabase project (Mumbai region) and copy the **Transaction pooler** connection string.
-2. Import this repo into Vercel and set the environment variables `DATABASE_URL` and `OPENAI_API_KEY` (optionally `OPENAI_MODEL`, default `gpt-4.1-mini`).
+2. Import this repo into Vercel and set the environment variables `DATABASE_URL` and `OPENAI_API_KEY` (optionally `OPENAI_MODEL`, default `gpt-4.1`).
 3. Deploy, then open `https://<app>/api/setup` once. It creates the tables, loads the original data and saves the reset snapshot. It refuses to run again once the database is set up.
 4. `vercel.json` adds a daily cron to `/api/health`, so the free Supabase project does not pause for inactivity.
 

@@ -27,8 +27,9 @@ Postgres tables (timestamps are timestamptz; event timezone Asia/Kolkata):
 - settings(key, value, label, kind[threshold|assumption])
 - change_log(change_id, occurred_at, entity, entity_id, action, detail jsonb)
 Convenience views (PREFER these; they already exclude internal/staff/test people):
-- v_external_registrations(registration_id, person_id, campaign_id, campaign_name, registered_at, latest_status) -- latest_status = final status (latest version overall; for an earlier as-of date filter registration_history yourself)
+- v_external_registrations(registration_id, person_id, campaign_id, campaign_name, registered_at, latest_status) -- ONE row per registration; latest_status is already the final status. Do NOT join registration_history for final-status questions (it has several versions per registration and would multiply counts). Only use registration_history for "status as of an earlier date", picking the latest version per registration_id at/before that time.
 - v_verified_visitors(person_id, campaign_id, campaign_name, first_admitted_at) -- one row per distinct external verified visitor; campaign_id null = walk-in
+SQL hygiene: count DISTINCT person_id for people and DISTINCT registration_id for registrations; sanity-check that per-campaign totals add up to the overview totals before answering.
 Definitions: verified visitor = DISTINCT external person with result='admitted' AND verification='verified'. Registrations = DISTINCT external person_id. Exclude internal/staff/test people from attendee metrics.`;
 
 export function systemPrompt(asOfDate: string) {
@@ -200,7 +201,7 @@ export async function chat(messages: { role: "user" | "assistant"; content: stri
   if (!process.env.OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not set on the server.");
   await ensureViews();
   const client = new OpenAI();
-  const model = process.env.OPENAI_MODEL || "gpt-4.1-mini";
+  const model = process.env.OPENAI_MODEL || "gpt-4.1";
   const ctx = { date, proposals: [] as Proposal[] };
   const trace: { tool: string; args: unknown; ok: boolean }[] = [];
   const convo: ChatCompletionMessageParam[] = [{ role: "system", content: systemPrompt(date) }, ...messages.slice(-20)];
