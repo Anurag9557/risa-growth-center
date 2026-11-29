@@ -115,7 +115,7 @@ export default function ChatPanel({ onClose }: { onClose?: () => void }) {
                   <div className="label text-indigo-600">Proposed action</div>
                   <div className="font-medium text-slate-900 mt-0.5">{label(p)}</div>
                   <div className="text-xs text-slate-600 mt-1">{p.reason}</div>
-                  {p.kind === "create_task" && <div className="text-[11px] text-slate-500 mt-1.5">Owner {p.task.owner_name || "—"} · Due {p.task.due_date || "—"} · {p.task.priority} priority{p.task.campaign_id ? ` · ${p.task.campaign_id}` : ""}</div>}
+                  {p.kind === "create_task" && <div className="text-[11px] text-slate-500 mt-1.5">Owner {p.task.owner_name || "—"} · Due {p.task.due_date || "—"} · {p.task.priority} priority{p.task.campaign_id ? ` · ${(p as any).campaign_name ?? p.task.campaign_id}` : ""}</div>}
                   {p.state === "pending" && <div className="mt-2.5 flex gap-2"><button className="btn btn-primary" onClick={() => act(i, p, true)}>Confirm</button><button className="btn" onClick={() => act(i, p, false)}>Dismiss</button></div>}
                   {p.state === "done" && <div className="mt-2 text-xs font-medium text-emerald-700">✓ Confirmed and saved</div>}
                   {p.state === "dismissed" && <div className="mt-2 text-xs text-slate-500">Dismissed</div>}

@@ -9,7 +9,7 @@ import { pool, q } from "./db";
 import { overview, campaignFunnel, asOfTs, timeSeries, getSettings, EVENT } from "./metrics";
 
 export type Proposal =
-  | { kind: "create_task"; id: string; reason: string; task: Record<string, unknown> }
+  | { kind: "create_task"; id: string; reason: string; task: Record<string, unknown>; campaign_name?: string | null }
   | { kind: "update_campaign"; id: string; reason: string; campaign_id: string; patch: Record<string, unknown> };
 
 const SCHEMA_DOC = `
@@ -61,13 +61,13 @@ export const TOOLS: ChatCompletionTool[] = [
   fn("run_sql", "Run ONE read-only SELECT against the live database for questions the other tools do not cover. Max 200 rows returned. Use DISTINCT person_id for people counts.", { query: { type: "string" } }, ["query"]),
   fn("calculate", "Evaluate an arithmetic expression exactly, e.g. '(93000/340) - (31000/385)'.", { expression: { type: "string" } }, ["expression"]),
   fn("propose_task", "Propose a task for the user to confirm. Does not create anything by itself.", {
-    title: { type: "string" }, description: { type: "string" }, campaign_id: { type: "string" }, initiative_id: { type: "integer" },
+    title: { type: "string" }, description: { type: "string" }, campaign: { type: "string", description: "campaign NAME exactly as shown in tool results, e.g. 'Creator Partners' (optional)" }, initiative_id: { type: "integer" },
     owner_name: { type: "string" }, due_date: { type: "string", description: "YYYY-MM-DD" }, priority: { type: "string", enum: ["low", "medium", "high"] },
     reason: { type: "string", description: "data-backed reason shown to the user" },
   }, ["title", "reason"]),
   fn("propose_campaign_update", "Propose changing a campaign's status or planned budget, for the user to confirm.", {
-    campaign_id: { type: "string" }, status: { type: "string", enum: ["active", "paused", "stopped"] }, planned_budget_inr: { type: "integer" }, reason: { type: "string" },
-  }, ["campaign_id", "reason"]),
+    campaign: { type: "string", description: "campaign NAME exactly as shown in tool results, e.g. 'Paid Social'" }, status: { type: "string", enum: ["active", "paused", "stopped"] }, planned_budget_inr: { type: "integer" }, reason: { type: "string" },
+  }, ["campaign", "reason"]),
 ];
 
 function fn(name: string, description: string, properties: Record<string, unknown>, required: string[] = []): ChatCompletionTool {
@@ -139,14 +139,15 @@ export async function runTool(name: string, args: any, ctx: { date: string; prop
     case "calculate": return calculate(String(args.expression || ""));
     case "propose_task": {
       const id = `p${ctx.proposals.length + 1}-${Date.now().toString(36)}`;
-      const campaign_id = args.campaign_id ? await resolveCampaign(args.campaign_id) : null;
+      const campaign_id = args.campaign ? await resolveCampaign(args.campaign) : null;
+      const campaign_name = campaign_id ? (await q<{ campaign_name: string }>("select campaign_name from campaigns where campaign_id=$1", [campaign_id]))[0]?.campaign_name : null;
       const task = { title: args.title, description: args.description ?? null, campaign_id, initiative_id: args.initiative_id ?? null, owner_name: args.owner_name ?? null, due_date: args.due_date ?? null, priority: args.priority ?? "medium", source: "ai_copilot" };
-      ctx.proposals.push({ kind: "create_task", id, reason: args.reason, task });
-      return { proposal_id: id, status: "awaiting user confirmation in the UI", task };
+      ctx.proposals.push({ kind: "create_task", id, reason: args.reason, task, campaign_name } as Proposal);
+      return { proposal_id: id, status: "awaiting user confirmation in the UI", task, campaign_name };
     }
     case "propose_campaign_update": {
       const id = `p${ctx.proposals.length + 1}-${Date.now().toString(36)}`;
-      const campaign_id = await resolveCampaign(args.campaign_id);
+      const campaign_id = await resolveCampaign(args.campaign);
       const patch: Record<string, unknown> = {};
       if (args.status) patch.status = args.status;
       if (args.planned_budget_inr != null) patch.planned_budget_inr = args.planned_budget_inr;
